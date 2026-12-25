@@ -12,6 +12,7 @@ float boxY = 59; //postion from the top edge, it's a float cuz there's gonna be 
 float vy = 0; //falling speed, it's a float, same reason as above
 unsigned long lastFrame = 0;
 bool onGround = false;
+int camX = 0; //how far the camera has moved right
 //setup() is used once to setup the esp32
 void setup() {
     pinMode(26,INPUT_PULLUP); //here the 26 pin on the esp32 is the right butoon
@@ -71,13 +72,16 @@ void loop() {
     boxY = 20;
     vy = 0; //stops falling
    }
+   camX = boxX - 75;     //keeps him in the miiddle of the camera
+   if (camX < 0) camX = 0;   //stops at the left edge of the level
+   if (camX > COLS * TILE -160) camX = COLS * TILE - 160;    //stop rightttt at the edge
    frame.fillScreen(ST7735_BLUE); //this one is the fake and the real page to avoid flicker. this line will paint the world blue
    drawWorld(); //ground and the platforms
    drawPlayer(); //the player ontop
    tft.drawRGBBitmap(0, 0, frame.getBuffer(), 160, 128); //shows it on the real screen
 }
 void drawPlayer() {
-    int x = boxX;
+    int x = boxX - camX;    //player place on the screen
     int y = boxY;
     frame.fillRect(x + 1, y, 8, 3, ST77XX_RED); //this one is for the bandana
     frame.fillRect(x + 1, y + 3, 8, 4, 0xFE34); //face color
@@ -92,7 +96,7 @@ void drawWorld() {
     for (int row = 0; row < ROWS; row++){ // this tells to go down them rowss
         for (int  col = 0; col < COLS; col++){ // across every colosmss
             char c = map1[row][col]; //this will get a leetter at one extact spot 
-            int x = col * TILE; //tile number = pixels
+            int x = col * TILE - camX; // slide the tile by camera
             int y = row * TILE;
 
             if (c == '#'){
