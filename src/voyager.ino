@@ -25,28 +25,57 @@ void setup() {
 
 //looping through the frames looping through the frames
 void loop() {
-    drawPlayer();
-    if (digitalRead(26) == LOW) boxX = boxX + 2; //this will check input and update the screen, for right 
-    if (digitalRead(25) == LOW) boxX = boxX - 2; // same as above but for left
-    if (digitalRead(27) == LOW && boxY == 98) vy = -5.6; //there is two && here so that it checks if a is pressed AND if it's on the ground, if either of them are false then it won't work
-    boxX = constrain(boxX,0,150); //this will make it stay on the screen sideways
-    
-    vy = vy + 0.35; //this is gravity which accelerates like real life (the speed grows every frame)
-    boxY = boxY + vy; //this will move the square by that speed, which is plus = down, minus = up
-    if (boxY > 98){  //this thing will check if it's under the ground or not
-        boxY = 98;  //put ts back again
-        vy = 0; //this will stop falling
-    }
-    
-    //draw on the fake hidden page, but nothing shows on the real screen
-    frame.fillScreen(ST7735_BLUE); //wipe it blue
-    drawWorld(); //now this will draw the level
-   drawPlayer(); //draw them sailor
-    //this will copy the finished hidden page to the real screen
-    tft.drawRGBBitmap(0,0, frame.getBuffer(), 160, 128);
-    delay(20); //delay so it isn't too fast
-}
+   if  (millis() - lastFrame < 20) return; //this is to keep the game at 50 fps, if less that 20 ms has passed then it will leave it
+   lastFrame = millis(); //remember when this frame started
 
+   if (digitalRead(26) == LOW){           //this part is for sidewats movement, this line checks if right button is pressed
+    boxX = boxX + 2; //move 2 pixels to the right
+    if (hitsTile()) boxX = boxX -2;  //send him back if inside wall
+   }
+   if (digitalRead(25) == LOW) {   //left buttton is pressed
+    boxX = boxX - 2;
+    if (hitsTile()) boxX = boxX +2; //again, send him back if inside wall
+   }
+
+   if (digitalRead(27) == LOW && onGround) vy = -5.6;    //this part is for jumping. if a is pressed AND (the %% part) the player is on a ground then only the player will jump
+
+   vy = vy + 0.35; //this part is for gravity, falls will acc every frame
+   if (vy > 6) vy = 6; //speed limit or he gonna fall throguh a tile
+   float oldFeet = boxY + 14;
+   boxY = boxY + vy; //moving up up or down with that speed
+   onGround = false ; //if in air
+
+   if (hitsTile()) { //this is for checking if he hit the tile
+    if (vy > 0) { //moving down then he landed
+        int row = (boxY + 13.99) / TILE; //row in feet?
+        boxY = row * TILE -14; //top of the tile, minus his height
+        onGround = true; //jumping allowed cuz he on ground now
+    } else { //if moving up then he bumped his head
+        int row = boxY / TILE;  //which row his head
+        boxY = (row + 1) * TILE; //will put him just under that tile
+    }
+    vy = 0; //stop
+   }
+   if (vy > 0 && (platformAt(boxX, boxY + 13.99) || platformAt(boxX + 9, boxY + 13.99))) {
+        int row = (boxY + 13.99) / TILE;
+        int top = row * TILE; //top edge of the platform
+        if (oldFeet <= top) {
+            boxY = top - 14;
+            vy = 0;
+            onGround = true;
+        }
+   }
+
+   if (boxY > 140) { //this part is for checking if the guy fell into the pit or not. screen is 128 pixels tall and here i choose 140 to see if he falls through or not (so that there will be a short delay in respawn)
+    boxX = 20; //bacccck to start
+    boxY = 20;
+    vy = 0; //stops falling
+   }
+   frame.fillScreen(ST7735_BLUE); //this one is the fake and the real page to avoid flicker. this line will paint the world blue
+   drawWorld(); //ground and the platforms
+   drawPlayer(); //the player ontop
+   tft.drawRGBBitmap(0, 0, frame.getBuffer(), 160, 128); //shows it on the real screen
+}
 void drawPlayer() {
     int x = boxX;
     int y = boxY;
@@ -85,11 +114,17 @@ bool solidAt(float px, float py){
     if (py < 0 || row >= ROWS) return false; //checks if the player is abov or below the map. this tells us if they are in air
     if (px < 0 || col >= COLS) return true; // checks if the player is left or right of the map for the wall
     char c = map1[row][col];
-    return c == '#' || c == '=';
+    return c == '#';
 }
 
 //checking if any of the player is inside a tile or not
 bool hitsTile(){
     return solidAt(boxX, boxY) || solidAt(boxX + 9, boxY) ||
             solidAt(boxX, boxY + 13.99) || solidAt(boxX + 9, boxY + 13.99);
+}
+bool platformAt(float px, float py) {
+    int col = px / TILE;
+    int row = py /TILE;
+    if (px < 0 || py < 0 || col >+ COLS || row >+ ROWS) return false;
+    return map1[row][col] == '=';
 }
