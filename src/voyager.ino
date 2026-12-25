@@ -1,3 +1,4 @@
+#include "map.h"
 #include <Arduino.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
@@ -6,9 +7,11 @@
 Adafruit_ST7735 tft(5,2,4); //REAL screen 
 GFXcanvas16 frame(160,128); //fake screen so that we can avoid the flicker cuz the screen updates everytime and it would hurt yer eyes
 //this will tell is where the hell is box is 
-int boxX = 75; // postion from the left edge
+int boxX = 20; // postion from the left edge
 float boxY = 59; //postion from the top edge, it's a float cuz there's gonna be gravity in here
 float vy = 0; //falling speed, it's a float, same reason as above
+unsigned long lastFrame = 0;
+bool onGround = false;
 //setup() is used once to setup the esp32
 void setup() {
     pinMode(26,INPUT_PULLUP); //here the 26 pin on the esp32 is the right butoon
@@ -37,7 +40,7 @@ void loop() {
     
     //draw on the fake hidden page, but nothing shows on the real screen
     frame.fillScreen(ST7735_BLUE); //wipe it blue
-    frame.fillRect(0, 112, 160, 16, ST77XX_GREEN); //green cuz grass is geen
+    drawWorld(); //now this will draw the level
    drawPlayer(); //draw them sailor
     //this will copy the finished hidden page to the real screen
     tft.drawRGBBitmap(0,0, frame.getBuffer(), 160, 128);
@@ -53,4 +56,40 @@ void drawPlayer() {
     frame.fillRect(x, y + 7, 10, 5, 0x0010); //this one is for the shirt which is dark bule
     frame.fillRect(x + 1, y + 12, 3, 2, ST7735_BLACK); //LEFT BOOT
     frame.fillRect(x + 6, y + 12, 3, 2, ST77XX_BLACK); //RIght boot
+}
+
+//below func will read the map and draw every tile
+void drawWorld() {
+    for (int row = 0; row < ROWS; row++){ // this tells to go down them rowss
+        for (int  col = 0; col < COLS; col++){ // across every colosmss
+            char c = map1[row][col]; //this will get a leetter at one extact spot 
+            int x = col * TILE; //tile number = pixels
+            int y = row * TILE;
+
+            if (c == '#'){
+                frame.fillRect(x, y, 16, 16, 0x8AC7); //brwon dirt
+                frame.fillRect(x, y, 16, 4, ST77XX_GREEN); //greeeeeeen
+            }
+            if (c == '='){
+                frame.fillRect(x, y, 16, 6, 0xB3E8); //thjs is the wooden platform.
+            }
+        }
+    }
+}
+
+
+//this will check if there is a soild tile (# or =) at this pixel
+bool solidAt(float px, float py){
+    int col = px / TILE; //again, pixels = tile number
+    int row = py / TILE;
+    if (py < 0 || row >= ROWS) return false; //checks if the player is abov or below the map. this tells us if they are in air
+    if (px < 0 || col >= COLS) return true; // checks if the player is left or right of the map for the wall
+    char c = map1[row][col];
+    return c == '#' || c == '=';
+}
+
+//checking if any of the player is inside a tile or not
+bool hitsTile(){
+    return solidAt(boxX, boxY) || solidAt(boxX + 9, boxY) ||
+            solidAt(boxX, boxY + 13.99) || solidAt(boxX + 9, boxY + 13.99);
 }
