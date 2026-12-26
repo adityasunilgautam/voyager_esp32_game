@@ -7,6 +7,7 @@
 Adafruit_ST7735 tft(5,2,4); //REAL screen 
 GFXcanvas16 frame(160,128); //fake screen so that we can avoid the flicker cuz the screen updates everytime and it would hurt yer eyes
 #include "sprites.h"
+#include "tiles.h"
 #include "gameover.h"
 #include "menu.h"
 //this will tell is where the hell is box is 
@@ -17,11 +18,13 @@ unsigned long lastFrame = 0;
 bool onGround = false;
 int camX = 0; //how far the camera has moved right
 int pirateX = 200; //where the pirate is in the level
-int pirateY = 82;   //standing on the ground
+int pirateY = 98;   //standing on the ground
 int pirateDir =1; //1 = walking right, -1 = walking left
 bool pirateAlive = true;  //this will be false if he's dea
 const int MENU = 0; //title
 const int PLAYING = 1; //jame
+const int GAMEOVER = 2; //ded
+int lives = 3; //lives
 int state = MENU;  //screen we on
 
 
@@ -46,6 +49,15 @@ void loop() {
         if(digitalRead(21) == LOW) state = PLAYING; //play if i presss start
         return; //this gonna skip the game if we in menute
     }
+   if (state == GAMEOVER) {
+    drawGameOver();
+    if (digitalRead(21) == LOW) { //as soon as the player press start
+        lives = 3;
+        pirateAlive = true;
+        state = PLAYING;
+    }
+    return;
+   } 
    if (digitalRead(26) == LOW){           //this part is for sidewats movement, this line checks if right button is pressed
     boxX = boxX + 2; //move 2 pixels to the right
     if (hitsTile()) boxX = boxX -2;  //send him back if inside wall
@@ -85,9 +97,7 @@ void loop() {
    }
 
    if (boxY > 140) { //this part is for checking if the guy fell into the pit or not. screen is 128 pixels tall and here i choose 140 to see if he falls through or not (so that there will be a short delay in respawn)
-    boxX = 20; //bacccck to start
-    boxY = 20;
-    vy = 0; //stops falling
+    loseLife(); 
    }
    if (pirateAlive) {
     pirateX = pirateX + pirateDir; //one step
@@ -100,9 +110,7 @@ void loop() {
             pirateAlive = false;  //dead lol
             vy = -4 ; //bouce
         } else { //maybe he touches the side?
-            boxX = 20;
-            boxY = 20;
-            vy = 0; //sends him back 
+            loseLife();
         }
     }
    }
@@ -113,6 +121,9 @@ void loop() {
    drawWorld(); //ground and the platforms
    drawPirate(); //does what the name suggests
    drawPlayer(); //the player
+   for (int i = 0; i < lives; i++) {  //ones per life
+    drawSprite(heartPic, heartColors, 8, 8, 5 + i * 12,5); //this gonna place them 12 px apart
+   }
    tft.drawRGBBitmap(0, 0, frame.getBuffer(), 160, 128); //shows it on the real screen
 }
 void drawPlayer() {
@@ -130,13 +141,17 @@ void drawWorld() {
             int x = col * TILE - camX; // slide the tile by camera
             int y = row * TILE;
 
-            if (c == '#'){
-                frame.fillRect(x, y, 16, 16, 0x8AC7); //brwon dirt
-                frame.fillRect(x, y, 16, 4, ST77XX_GREEN); //greeeeeeen
+            if (x < -16 || x > 160) continue; //screw the stuff off the screen
+
+            if (c == '#') { //jround
+                if (row > 0 && map1[row - 1][col] == '#') {
+                    drawSprite(dirtPic, dirtColors, 16, 16, x, y);   //poop dirt goes here
+                } else {
+                    drawSprite(groundPic, groundColors, 16, 16, x, y);  //nothing above it so normal grass
+                }  
             }
-            if (c == '='){
-                frame.fillRect(x, y, 16, 6, 0xB3E8); //thjs is the wooden platform.
-            }
+            if (c == '=') drawSprite(platformPic, platformColors, 16, 16, x, y); //pletferm
+            if (c == 'F') drawSprite(flagPic, flagColors, 16, 16, x,  y); //flagggggggggggggggggg
         }
     }
 }
@@ -170,4 +185,12 @@ void drawPirate() {
     int x = pirateX - camX;
     int y = pirateY;
     drawSprite(piratePic, pirateColors, 10, 14, x, y);
+}
+
+void loseLife() {
+    lives = lives - 1;
+    boxX = 20;
+    boxY = 20;
+    vy = 0;
+    if (lives == 0) state = GAMEOVER;
 }

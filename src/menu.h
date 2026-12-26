@@ -21,3 +21,9 @@ void drawMenu(){
     } 
     tft.drawRGBBitmap(0, 0, frame.getBuffer(), 160, 128); //show it on screen
 }
+
+//this gonna be the jame over scrreen
+void drawGameOver() {
+    drawSprite(overPic, overColors, 160, 128, 0, 0);
+    tft.drawRGBBitmap(0,0, frame.getBuffer(), 160, 128); //shows it when player is dead
+}
