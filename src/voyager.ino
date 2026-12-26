@@ -6,6 +6,8 @@
 // the is the screen
 Adafruit_ST7735 tft(5,2,4); //REAL screen 
 GFXcanvas16 frame(160,128); //fake screen so that we can avoid the flicker cuz the screen updates everytime and it would hurt yer eyes
+#include "sprites.h"
+#include "gameover.h"
 #include "menu.h"
 //this will tell is where the hell is box is 
 int boxX = 20; // postion from the left edge
@@ -107,7 +109,7 @@ void loop() {
    camX = boxX - 75;     //keeps him in the miiddle of the camera
    if (camX < 0) camX = 0;   //stops at the left edge of the level
    if (camX > COLS * TILE -160) camX = COLS * TILE - 160;    //stop rightttt at the edge
-   frame.fillScreen(ST7735_BLUE); //this one is the fake and the real page to avoid flicker. this line will paint the world blue
+   frame.fillScreen(0x867D); //this one is the fake and the real page to avoid flicker. this line will paint the world blue
    drawWorld(); //ground and the platforms
    drawPirate(); //does what the name suggests
    drawPlayer(); //the player
@@ -116,12 +118,8 @@ void loop() {
 void drawPlayer() {
     int x = boxX - camX;    //player place on the screen
     int y = boxY;
-    frame.fillRect(x + 1, y, 8, 3, ST77XX_RED); //this one is for the bandana
-    frame.fillRect(x + 1, y + 3, 8, 4, 0xFE34); //face color
-    frame.fillRect(x + 7, y + 3, 1, 2, ST77XX_BLACK); //eyessss
-    frame.fillRect(x, y + 7, 10, 5, 0x0010); //this one is for the shirt which is dark bule
-    frame.fillRect(x + 1, y + 12, 3, 2, ST7735_BLACK); //LEFT BOOT
-    frame.fillRect(x + 6, y + 12, 3, 2, ST77XX_BLACK); //RIght boot
+    drawSprite(playerPic, playerColors, 10, 14, x, y);
+    
 }
 
 //below func will read the map and draw every tile
@@ -171,10 +169,5 @@ void drawPirate() {
     if (!pirateAlive) return; //this makes it so that he doesn't get draw if hes dead
     int x = pirateX - camX;
     int y = pirateY;
-    frame.fillRect(x,y,10,3, ST77XX_BLACK); //this draws the pirates hat
-    frame.fillRect(x, y + 7, 10, 5, ST77XX_RED);
-    frame.fillRect(x + 1, y + 3, 8, 4, 0xFE34); //face
-    frame.fillRect(x + 2, y +3, 3, 2, ST77XX_BLACK); //em eyepatch
-    frame.fillRect(x + 1, y + 12, 3, 2, ST77XX_BLACK); //left shoe
-    frame.fillRect(x + 6, y + 12, 3, 2, ST77XX_BLACK); //tigth shoe
+    drawSprite(piratePic, pirateColors, 10, 14, x, y);
 }
