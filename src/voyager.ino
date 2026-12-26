@@ -13,6 +13,11 @@ float vy = 0; //falling speed, it's a float, same reason as above
 unsigned long lastFrame = 0;
 bool onGround = false;
 int camX = 0; //how far the camera has moved right
+int pirateX = 200; //where the pirate is in the level
+int pirateY = 82;   //standing on the ground
+int pirateDir =1; //1 = walking right, -1 = walking left
+bool pirateAlive = true;  //this will be false if he's dea
+
 //setup() is used once to setup the esp32
 void setup() {
     pinMode(26,INPUT_PULLUP); //here the 26 pin on the esp32 is the right butoon
@@ -72,12 +77,30 @@ void loop() {
     boxY = 20;
     vy = 0; //stops falling
    }
+   if (pirateAlive) {
+    pirateX = pirateX + pirateDir; //one step
+    if (pirateX > 230) pirateDir = -1;  //this thing gonna check if it's too far right. if yes then it iwll go left
+    if (pirateX > 110) pirateDir = 1; //same like above but for left
+
+    //this will check if they are checking or not
+    if (abs(boxX - pirateX) < 10 && abs(boxY - pirateY) < 14)  {
+        if (vy > 0 && oldFeet <= pirateY + 6) { // he comes from above
+            pirateAlive = false;  //dead lol
+            vy = -4 ; //bouce
+        } else { //maybe he touches the side?
+            boxX = 20;
+            boxY = 20;
+            vy = 0; //sends him back 
+        }
+    }
+   }
    camX = boxX - 75;     //keeps him in the miiddle of the camera
    if (camX < 0) camX = 0;   //stops at the left edge of the level
    if (camX > COLS * TILE -160) camX = COLS * TILE - 160;    //stop rightttt at the edge
    frame.fillScreen(ST7735_BLUE); //this one is the fake and the real page to avoid flicker. this line will paint the world blue
    drawWorld(); //ground and the platforms
-   drawPlayer(); //the player ontop
+   drawPirate(); //does what the name suggests
+   drawPlayer(); //the player
    tft.drawRGBBitmap(0, 0, frame.getBuffer(), 160, 128); //shows it on the real screen
 }
 void drawPlayer() {
@@ -129,6 +152,19 @@ bool hitsTile(){
 bool platformAt(float px, float py) {
     int col = px / TILE;
     int row = py /TILE;
-    if (px < 0 || py < 0 || col >+ COLS || row >+ ROWS) return false;
+    if (px < 0 || py < 0 || col >= COLS || row >= ROWS) return false;
     return map1[row][col] == '=';
+}
+
+//YAARRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+void drawPirate() {
+    if (!pirateAlive) return; //this makes it so that he doesn't get draw if hes dead
+    int x = pirateX - camX;
+    int y = pirateY;
+    frame.fillRect(x,y,10,3, ST77XX_BLACK); //this draws the pirates hat
+    frame.fillRect(x, y + 7, 10, 5, ST77XX_RED);
+    frame.fillRect(x + 1, y + 3, 8, 4, 0xFE34); //face
+    frame.fillRect(x + 2, y +3, 3, 2, ST77XX_BLACK); //em eyepatch
+    frame.fillRect(x + 1, y + 12, 3, 2, ST77XX_BLACK); //left shoe
+    frame.fillRect(x + 6, y + 12, 3, 2, ST77XX_BLACK); //tigth shoe
 }
