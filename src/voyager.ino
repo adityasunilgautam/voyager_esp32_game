@@ -6,6 +6,7 @@
 // the is the screen
 Adafruit_ST7735 tft(5,2,4); //REAL screen 
 GFXcanvas16 frame(160,128); //fake screen so that we can avoid the flicker cuz the screen updates everytime and it would hurt yer eyes
+#include "menu.h"
 //this will tell is where the hell is box is 
 int boxX = 20; // postion from the left edge
 float boxY = 59; //postion from the top edge, it's a float cuz there's gonna be gravity in here
@@ -17,6 +18,10 @@ int pirateX = 200; //where the pirate is in the level
 int pirateY = 82;   //standing on the ground
 int pirateDir =1; //1 = walking right, -1 = walking left
 bool pirateAlive = true;  //this will be false if he's dea
+const int MENU = 0; //title
+const int PLAYING = 1; //jame
+int state = MENU;  //screen we on
+
 
 //setup() is used once to setup the esp32
 void setup() {
@@ -25,6 +30,7 @@ void setup() {
     pinMode(25,INPUT_PULLUP);
     pinMode(32, INPUT_PULLUP); //up
     pinMode(33,INPUT_PULLUP); //down
+    pinMode(21, INPUT_PULLUP); //start
     tft.initR(INITR_BLACKTAB); //starts the screen
     tft.setRotation(3); //this will flip it the other way around
 }
@@ -33,7 +39,11 @@ void setup() {
 void loop() {
    if  (millis() - lastFrame < 20) return; //this is to keep the game at 50 fps, if less that 20 ms has passed then it will leave it
    lastFrame = millis(); //remember when this frame started
-
+    if (state == MENU) {
+        drawMenu();
+        if(digitalRead(21) == LOW) state = PLAYING; //play if i presss start
+        return; //this gonna skip the game if we in menute
+    }
    if (digitalRead(26) == LOW){           //this part is for sidewats movement, this line checks if right button is pressed
     boxX = boxX + 2; //move 2 pixels to the right
     if (hitsTile()) boxX = boxX -2;  //send him back if inside wall
@@ -80,7 +90,7 @@ void loop() {
    if (pirateAlive) {
     pirateX = pirateX + pirateDir; //one step
     if (pirateX > 230) pirateDir = -1;  //this thing gonna check if it's too far right. if yes then it iwll go left
-    if (pirateX > 110) pirateDir = 1; //same like above but for left
+    if (pirateX < 110) pirateDir = 1; //same like above but for left
 
     //this will check if they are checking or not
     if (abs(boxX - pirateX) < 10 && abs(boxY - pirateY) < 14)  {
