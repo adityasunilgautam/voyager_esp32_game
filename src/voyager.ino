@@ -7,6 +7,7 @@
 Adafruit_ST7735 tft(5,2,4); //REAL screen 
 GFXcanvas16 frame(160,128); //fake screen so that we can avoid the flicker cuz the screen updates everytime and it would hurt yer eyes
 #include "sprites.h"
+#include "background.h"
 #include "tiles.h"
 #include "gameover.h"
 #include "menu.h"
@@ -117,7 +118,7 @@ void loop() {
    camX = boxX - 75;     //keeps him in the miiddle of the camera
    if (camX < 0) camX = 0;   //stops at the left edge of the level
    if (camX > COLS * TILE -160) camX = COLS * TILE - 160;    //stop rightttt at the edge
-   frame.fillScreen(0x867D); //this one is the fake and the real page to avoid flicker. this line will paint the world blue
+   drawBackground(camX);
    drawWorld(); //ground and the platforms
    drawPirate(); //does what the name suggests
    drawPlayer(); //the player
