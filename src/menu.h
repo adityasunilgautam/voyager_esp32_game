@@ -27,3 +27,17 @@ void drawGameOver() {
     drawSprite(overPic, overColors, 160, 128, 0, 0);
     tft.drawRGBBitmap(0,0, frame.getBuffer(), 160, 128); //shows it when player is dead
 }
+
+//gg
+void drawWin() {
+    frame.fillScreen(ST77XX_BLACK);
+    frame.setTextColor(ST77XX_YELLOW);
+    frame.setTextSize(2);
+    frame.setCursor(8, 45);
+    frame.print("LEVEL CLEAR!");
+    frame.setTextColor(ST77XX_WHITE);
+    frame.setTextSize(1);
+    frame.setCursor(47, 80);
+    frame.print("press START!");
+    tft.drawRGBBitmap(0, 0, frame. getBuffer(), 160, 128);
+}

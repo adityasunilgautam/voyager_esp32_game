@@ -18,16 +18,20 @@ float vy = 0; //falling speed, it's a float, same reason as above
 unsigned long lastFrame = 0;
 bool onGround = false;
 int camX = 0; //how far the camera has moved right
-int pirateX = 200; //where the pirate is in the level
-int pirateY = 98;   //standing on the ground
-int pirateDir =1; //1 = walking right, -1 = walking left
-bool pirateAlive = true;  //this will be false if he's dea
+const int MAXPIRATES = 10; //max pi-rats
+int pirateX[MAXPIRATES];
+int pirateY[MAXPIRATES];
+int pirateHome[MAXPIRATES]; //start and stay near it
+int pirateDir[MAXPIRATES]; //1 = rigth, -1 = left
+bool pirateAlive[MAXPIRATES]; //false if he dead
+int pirateCount = 0; //how many this level got
 const int MENU = 0; //title
 const int PLAYING = 1; //jame
 const int GAMEOVER = 2; //ded
+const int WIN = 3;
 int lives = 3; //lives
 int state = MENU;  //screen we on
-
+bool facingLeft = false; //to check which way the player lookssss
 
 //setup() is used once to setup the esp32
 void setup() {
@@ -39,7 +43,9 @@ void setup() {
     pinMode(21, INPUT_PULLUP); //start
     tft.initR(INITR_BLACKTAB); //starts the screen
     tft.setRotation(3); //this will flip it the other way around
+    spawnPirates();
 }
+
 
 //looping through the frames looping through the frames
 void loop() {
@@ -54,16 +60,31 @@ void loop() {
     drawGameOver();
     if (digitalRead(21) == LOW) { //as soon as the player press start
         lives = 3;
-        pirateAlive = true;
+        spawnPirates();
         state = PLAYING;
     }
     return;
-   } 
+   }
+   if (state == WIN) {
+    drawWin();
+    if (digitalRead(21) == LOW) {
+        lives = 3;
+        boxX = 20;
+        boxY = 20;
+        vy = 0;
+        spawnPirates();
+        state = PLAYING;
+    }
+    return; //skipppps the game
+    }
+    
    if (digitalRead(26) == LOW){           //this part is for sidewats movement, this line checks if right button is pressed
+    facingLeft = false; //looking right
     boxX = boxX + 2; //move 2 pixels to the right
     if (hitsTile()) boxX = boxX -2;  //send him back if inside wall
    }
    if (digitalRead(25) == LOW) {   //left buttton is pressed
+    facingLeft  = true; //looking left
     boxX = boxX - 2;
     if (hitsTile()) boxX = boxX +2; //again, send him back if inside wall
    }
@@ -100,21 +121,36 @@ void loop() {
    if (boxY > 140) { //this part is for checking if the guy fell into the pit or not. screen is 128 pixels tall and here i choose 140 to see if he falls through or not (so that there will be a short delay in respawn)
     loseLife(); 
    }
-   if (pirateAlive) {
-    pirateX = pirateX + pirateDir; //one step
-    if (pirateX > 230) pirateDir = -1;  //this thing gonna check if it's too far right. if yes then it iwll go left
-    if (pirateX < 110) pirateDir = 1; //same like above but for left
+   int midCol = (boxX + 5) / TILE;
+   int midRow = (boxY + 7) / TILE;
+   if (midRow < ROWS && map1[midRow][midCol] == 'F') state = WIN;  //yay touched the flag
+   for (int i = 0; i < pirateCount; i++) {//for ever pirate
+    if (!pirateAlive[i]) continue; //if he is ded then forget him
 
-    //this will check if they are checking or not
-    if (abs(boxX - pirateX) < 10 && abs(boxY - pirateY) < 14)  {
-        if (vy > 0 && oldFeet <= pirateY + 6) { // he comes from above
-            pirateAlive = false;  //dead lol
-            vy = -4 ; //bouce
-        } else { //maybe he touches the side?
-            loseLife();
+    if (pirateX[i] > pirateHome[i] + 40) pirateDir[i] = -1; //righjt too much
+    if (pirateX[i] < pirateHome[i] - 40) pirateDir[i] = 1;  //left too much
+
+    //front feet check
+    int front = pirateX[i] - 1;
+    if (pirateDir[i] == 1) front = pirateX[i] + 10;
+    bool floorAhead = solidAt(front, pirateY[i] + 15) || platformAt(front, pirateY[i] + 15);
+
+    if (!floorAhead || solidAt(front, pirateY[i] + 7)) {
+        pirateDir[i] = -pirateDir[i]; //edge or wall then turn 
+    } else {
+        pirateX[i] = pirateX[i] + pirateDir[i]; //one step
+    }
+
+    //touching the player????????????????????????
+    if (abs(boxX - pirateX[i]) < 10 && abs(boxY - pirateY[i]) < 14) {
+        if (vy > 0 && oldFeet <= pirateY[i] + 6) {
+            pirateAlive[i] = false; //ded
+            vy = -4; //bouce
+        } else {
+            loseLife(); 
         }
     }
-   }
+}
    camX = boxX - 75;     //keeps him in the miiddle of the camera
    if (camX < 0) camX = 0;   //stops at the left edge of the level
    if (camX > COLS * TILE -160) camX = COLS * TILE - 160;    //stop rightttt at the edge
@@ -123,15 +159,21 @@ void loop() {
    drawPirate(); //does what the name suggests
    drawPlayer(); //the player
    for (int i = 0; i < lives; i++) {  //ones per life
-    drawSprite(heartPic, heartColors, 8, 8, 5 + i * 12,5); //this gonna place them 12 px apart
+    drawSprite(heartPic, heartColors, 8, 8, 5 + i * 12, 5);
    }
    tft.drawRGBBitmap(0, 0, frame.getBuffer(), 160, 128); //shows it on the real screen
 }
 void drawPlayer() {
     int x = boxX - camX;    //player place on the screen
     int y = boxY;
-    drawSprite(playerPic, playerColors, 10, 14, x, y);
-    
+    bool walking = digitalRead(25) == LOW || digitalRead(26) == LOW; // again, l or r 
+    if (!walking) {
+        drawSprite(playerPic, playerColors, 10, 14, x, y, facingLeft); //aura farmning
+    } else if (millis() / 120 % 2 == 0) {
+        drawSprite(playerWalk1, playerColors, 10, 14, x ,y ,facingLeft); //pme leg up
+    } else {
+        drawSprite(playerWalk2, playerColors, 10, 14, x, y, facingLeft); //second leg up
+    }
 }
 
 //below func will read the map and draw every tile
@@ -182,10 +224,17 @@ bool platformAt(float px, float py) {
 
 //YAARRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
 void drawPirate() {
-    if (!pirateAlive) return; //this makes it so that he doesn't get draw if hes dead
-    int x = pirateX - camX;
-    int y = pirateY;
-    drawSprite(piratePic, pirateColors, 10, 14, x, y);
+   for (int i = 0; i < pirateCount; i++) { //draw every pirate
+    if (!pirateAlive[i]) continue; //dead? don't draw him
+    int x = pirateX[i] - camX;
+    int y = pirateY[i];
+    if (x < -10 || x > 160) continue; //off screen'ed
+    if (millis() / 200 % 2 == 0) {
+        drawSprite(pirateWalk1, pirateColors, 10, 14, x, y, pirateDir[i] == -1); //1 leg up
+    } else {
+        drawSprite(pirateWalk2, pirateColors, 10, 14, x ,y, pirateDir[i] == -1); // 2nd leg
+    }
+   }
 }
 
 void loseLife() {
@@ -194,4 +243,21 @@ void loseLife() {
     boxY = 20;
     vy = 0;
     if (lives == 0) state = GAMEOVER;
+}
+
+//check every P in map and puts a pirate there
+void spawnPirates() {
+    pirateCount = 0;
+    for (int row = 0; row < ROWS; row++) {
+        for (int col = 0; col < COLS; col++) {
+            if (map1[row][col] == 'P' && pirateCount < MAXPIRATES) {
+                pirateX[pirateCount] = col * TILE + 3;
+                pirateY[pirateCount] = row * TILE + 2; //feetonground
+                pirateHome[pirateCount] = pirateX[pirateCount];
+                pirateDir[pirateCount] = 1;
+                pirateAlive[pirateCount] = true;
+                pirateCount++; //next
+            }
+        }
+    }
 }
