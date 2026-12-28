@@ -11,6 +11,7 @@ GFXcanvas16 frame(160,128); //fake screen so that we can avoid the flicker cuz t
 #include "tiles.h"
 #include "gameover.h"
 #include "menu.h"
+#include "story.h"
 //this will tell is where the hell is box is 
 int boxX = 20; // postion from the left edge
 float boxY = 59; //postion from the top edge, it's a float cuz there's gonna be gravity in here
@@ -53,7 +54,13 @@ void loop() {
    lastFrame = millis(); //remember when this frame started
     if (state == MENU) {
         drawMenu();
-        if(digitalRead(21) == LOW) state = PLAYING; //play if i presss start
+        if(digitalRead(21) == LOW) { //play if i presss start
+            fadeOut();
+            showStory("PIRATES HAVE STOLEN", "YOUR LOOT!");
+            showStory("GET TO THEIR LAND!", "");
+            bright = 0; //dark levle
+            state = PLAYING;
+        }
         return; //this gonna skip the game if we in menute
     }
    if (state == GAMEOVER) {
@@ -66,17 +73,17 @@ void loop() {
     return;
    }
    if (state == WIN) {
-    drawWin();
-    if (digitalRead(21) == LOW) {
-        lives = 3;
-        boxX = 20;
-        boxY = 20;
-        vy = 0;
-        spawnPirates();
-        state = PLAYING;
-    }
-    return; //skipppps the game
-    }
+    fadeOut();
+    showStory("THE PIRATES ARE ON", "ANOTHER ISLAND!");
+    showStory("GET ON YOUR BOAT!!!!", "");
+    lives = 3;
+    boxX = 20;
+    boxY = 20;
+    vy = 0;
+    spawnPirates();
+    state = MENU;
+    return;
+   }
     
    if (digitalRead(26) == LOW){           //this part is for sidewats movement, this line checks if right button is pressed
     facingLeft = false; //looking right
@@ -160,6 +167,10 @@ void loop() {
    drawPlayer(); //the player
    for (int i = 0; i < lives; i++) {  //ones per life
     drawSprite(heartPic, heartColors, 8, 8, 5 + i * 12, 5);
+   }
+    if (bright < 16) { //ts still fading in?
+        dimFrame(bright);
+        bright++; //a bit brighter for the next frame
    }
    tft.drawRGBBitmap(0, 0, frame.getBuffer(), 160, 128); //shows it on the real screen
 }
