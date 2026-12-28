@@ -30,10 +30,11 @@ const int MENU = 0; //title
 const int PLAYING = 1; //jame
 const int GAMEOVER = 2; //ded
 const int WIN = 3;
+const int SHIP = 4; //for the shit battle
 int lives = 3; //lives
 int state = MENU;  //screen we on
 bool facingLeft = false; //to check which way the player lookssss
-
+#include "ship.h"
 //setup() is used once to setup the esp32
 void setup() {
     pinMode(26,INPUT_PULLUP); //here the 26 pin on the esp32 is the right butoon
@@ -45,6 +46,7 @@ void setup() {
     tft.initR(INITR_BLACKTAB); //starts the screen
     tft.setRotation(3); //this will flip it the other way around
     spawnPirates();
+    startShip(); state = SHIP; //DELETE THIS SOON AFTER TESTING REMEMBER!!!!!!!!
 }
 
 
@@ -81,7 +83,13 @@ void loop() {
     boxY = 20;
     vy = 0;
     spawnPirates();
-    state = MENU;
+    startShip();
+    bright = 0;
+    state = SHIP;
+    return;
+   }
+   if (state == SHIP) {
+    playShip();
     return;
    }
     
