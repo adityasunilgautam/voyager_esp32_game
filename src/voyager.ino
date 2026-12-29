@@ -69,8 +69,13 @@ void loop() {
     drawGameOver();
     if (digitalRead(21) == LOW) { //as soon as the player press start
         lives = 3;
-        spawnPirates();
-        state = PLAYING;
+        if (onShip) {
+            startShip(); //ded on land so restart sea
+            state = SHIP;
+        } else {
+            spawnPirates(); //ded on land
+            state = PLAYING;
+        }
     }
     return;
    }

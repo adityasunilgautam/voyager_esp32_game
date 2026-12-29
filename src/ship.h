@@ -45,7 +45,7 @@ bool rockOn[MAXROCKS]; //is this true then it's on the screen
 const int MAXBOOMS = 6; //most explosions at once
 int boomX[MAXBOOMS]; //where
 int boomY[MAXBOOMS];
-int boolTime[MAXBOOMS]; //FRAMES LEFT STARTS AT 16 AND 0 IS DONE
+int boomTime[MAXBOOMS]; //FRAMES LEFT STARTS AT 16 AND 0 IS DONE
 
 
 
@@ -56,8 +56,8 @@ void clearSea() {
     reload = 0;
     for (int i = 0; i < MAXBALLS; i++) ballOn[i] = false;
     safe = 100; // jod mode for 2 secs
-    for (int i = 0; i < MAXENEMIES; i++) enemyOn[i] = false //no pir rat
-    for (int i = 0; i < MAXSHOTS; i++) shotOn[i] = false //no balls
+    for (int i = 0; i < MAXENEMIES; i++) enemyOn[i] = false; //no pir rat
+    for (int i = 0; i < MAXSHOTS; i++) shotOn[i] = false; //no balls
     for (int i = 0; i < MAXROCKS; i++) rockOn[i] = false; //no rocks
     for (int i = 0; i < MAXBOOMS; i++) boomTime[i] = 0;
 }
@@ -77,7 +77,7 @@ void startShip() {
 
 //ts gonna check if 2 box are touching or not, x and y and width of each
 bool touching(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
-    returns ax < bx + bw
+    return ax < bx + bw
         && ax + aw > bx
         && ay < by + bh
         && ay + ah > by;
@@ -97,7 +97,7 @@ void addBoom(int x, int y) {
         if (boomTime[i] == 0) {
             boomX[i] = x;
             boomY[i] = y;
-            boomtime[i] = 16;
+            boomTime[i] = 16;
             return;
         }
     }
@@ -110,8 +110,9 @@ void addBoom(int x, int y) {
 void addShot(int x, int y) {
     for (int i = 0; i < MAXSHOTS; i ++) {
         if (!shotOn[i]) {
-            shotX[i] = x;
-            shotY[i] = y;
+           shotOn[i] = true; 
+           shotX[i] = x;
+           shotY[i] = y;
             return;
         }
     }
@@ -129,7 +130,7 @@ void hurtShip() {
     lives = lives - 1;
     safe =100;
     addBoom(shipX, shipY + 4);
-    if (lives == 0) state = GAMEOVER //ded
+    if (lives == 0) state = GAMEOVER; //ded
 }
 
 
@@ -164,7 +165,7 @@ void addEnemies() {
         if ( !rockOn[i]) {
             rockOn[i] = true;
             rockX[i] = random(0, 145);
-            rockY[i] = -16
+            rockY[i] = -16;
             break;
             }
         }
@@ -180,7 +181,8 @@ void moveEnemies() {
     for (int i = 0; i < MAXENEMIES; i++) {
         if  (!enemyOn[i]) continue;   //if it's not there then skip it
         if (shipTime % 2 == 0) {
-            enemyY[i] = enemyX[i] + enemyDir[i]; //ts for sideways
+            enemyY[i] ++;
+            enemyX[i] = enemyX[i] + enemyDir[i]; //ts for sideways
         }
         if (enemyX[i] <= 0) enemyDir[i] = 1;
         if (enemyX[i] >= 144) enemyDir[i] = -1;
@@ -256,6 +258,27 @@ void moveBalls() {
         if (!ballOn[i]) continue; //if not flying then skip
         ballY[i] = ballY[i] - 4;
         if (ballY[i] < 0) ballOn[i] = false; //off the top
+        for (int e = 0; e < MAXENEMIES; e++) {
+            if (ballOn[i] && enemyOn[e] && touching(ballX[i], ballY[i], 4, 4, enemyX[e], enemyY[e], 16, 24)) {
+                ballOn[i] = false; //balls gone
+                enemyOn[e] = false; //pirate ded
+                addBoom(enemyX[e], enemyY[e] + 4);
+            }
+        }
+        for (int r = 0; r < MAXROCKS; r++) {
+            if (ballOn[i] && rockOn[r] && touching(ballX[i], ballY[i], 4, 4, rockX[r], rockY[r], 16, 16)) {
+                ballOn[i] = false;
+            }
+        }
+    }
+        for (int i = 0; i < MAXSHOTS; i++) { //use the pirates balls
+            if (!shotOn[i]) continue;
+            shotY[i] = shotY[i] + 2; //fly down
+            if (shotY[i] > 128) shotOn[i] = false; //off bottom/
+            if (shotOn[i] && hitsShip(shotX[i], shotY[i], 4, 4)) { //you hit
+                shotOn[i] = false;
+                hurtShip();
+        }
     }
 }
 
@@ -267,7 +290,7 @@ void moveBalls() {
 void drawShipLevel() {
     drawSea();
     for (int i = 0; i < MAXROCKS; i++) { //for rocks
-        if (rockOn[i]) drawSprite(rockPic, rockColors, 16, 16, rockX[1], rockY[i]);
+        if (rockOn[i]) drawSprite(rockPic, rockColors, 16, 16, rockX[i], rockY[i]);
     }
     for (int i = 0; i < MAXENEMIES; i++) { //ships pirats
         if (enemyOn[i]) drawSprite(enemyPic, enemyColours, 16, 24, enemyX[i], enemyY[i]);
@@ -278,7 +301,18 @@ void drawShipLevel() {
     for (int i = 0; i < MAXBALLS; i++) {
         if (ballOn[i]) drawSprite(ballPic, ballColors, 4, 4, ballX[i], ballY[i]);
     }
-    drawSprite(shipPic, shipColors, 16, 24, shipX, shipY);
+    if (safe / 5 % 2 == 0) {
+        drawSprite(shipPic, shipColors, 16, 24, shipX, shipY);
+    }
+    for (int i = 0; i < MAXBOOMS; i++) {
+        if (boomTime[i] == 0) continue;
+        if (boomTime[i] > 8) {
+            drawSprite(boom1Pic, boom1Colors, 16, 16, boomX[i], boomY[i]);
+        } else {
+            drawSprite(boom2Pic, boom2Color, 16, 16, boomX[i], boomY[i]);
+        }
+        boomTime[i]--;
+    }
     for (int i = 0; i < lives; i++) {
         drawSprite(heartPic, heartColors, 8, 8, 5 + i * 12, 5);
  }
