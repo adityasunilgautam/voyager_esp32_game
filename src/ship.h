@@ -1,4 +1,5 @@
 #pragma once
+#include "shipart.h"
 const int SHIPTIME = 5000; //WRITE THIS DOWN SOMEWHERE! THIS IS FOR HOW LONG THE LEVEL IS! 50 FRAMES IS ONE SECOND SO 5000 IS 100 SECONDS. INCREASE THIS AMOUNT FOR LONGER LEVEL (in the future levels)
 int shipTime = 0; //distance i sailed
 int shipX = 72;
@@ -9,14 +10,63 @@ const int MAXBALLS = 8; //atonce how many cballs
 int ballX[MAXBALLS];
 int ballY[MAXBALLS];
 bool ballOn[MAXBALLS]; //if ts is true then flying
- 
+int safe = 0; //iframes
+
+
+
+//THIS ONE IS FOR PIRATE SHIPSSSS
+const int MAXENEMIES = 5;
+int enemyX[MAXENEMIES];
+int enemyY[MAXENEMIES];
+int enemyDir[MAXENEMIES];  //FOR THIS 1 IS RIGHT AND -1 IS LEFT
+int enemyReload[MAXENEMIES]; //frames until the evil pirates can shoot back
+bool enemyOn[MAXENEMIES];
+
+
+//THIS ONE IS FOR PIRATE'S BALLSSS
+const int MAXSHOTS = 12; //ammo for the pirats
+int shotX[MAXSHOTS]; //where
+int shotY[MAXSHOTS];
+bool shotOn[MAXSHOTS]; //is this is true then the ball is flying, if not then the pirates can shoot
+
+
+
+//ROCKKSSSS
+const int MAXROCKS = 2; //total rocks
+int rockX[MAXROCKS]; //where
+int rockY[MAXROCKS];
+bool rockOn[MAXROCKS]; //is this true then it's on the screen
+
+
+
+
+
+//THIS IS EXPLOSIONS
+const int MAXBOOMS = 6; //most explosions at once
+int boomX[MAXBOOMS]; //where
+int boomY[MAXBOOMS];
+int boolTime[MAXBOOMS]; //FRAMES LEFT STARTS AT 16 AND 0 IS DONE
+
+
+
 //empties the sea and puts you back in the bottom
 void clearSea() {
     shipX = 72;
     shipY = 100;
     reload = 0;
-    for (int 1 = 0; i < MAXBALLS; i++) ballOn[i] = false;
+    for (int i = 0; i < MAXBALLS; i++) ballOn[i] = false;
+    safe = 100; // jod mode for 2 secs
+    for (int i = 0; i < MAXENEMIES; i++) enemyOn[i] = false //no pir rat
+    for (int i = 0; i < MAXSHOTS; i++) shotOn[i] = false //no balls
+    for (int i = 0; i < MAXROCKS; i++) rockOn[i] = false; //no rocks
+    for (int i = 0; i < MAXBOOMS; i++) boomTime[i] = 0;
 }
+
+
+
+
+
+
 
 //ts gonna start from the beginning
 void startShip() {
@@ -25,6 +75,135 @@ void startShip() {
     clearSea();
 }
 
+//ts gonna check if 2 box are touching or not, x and y and width of each
+bool touching(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
+    returns ax < bx + bw
+        && ax + aw > bx
+        && ay < by + bh
+        && ay + ah > by;
+}
+
+
+//check if something touch your ship or not
+bool hitsShip(int x, int y, int w, int h) {
+    return touching(shipX + 3, shipY + 4, 10, 18, x, y, w, h); //DO NOT TOUCH THIS FUTURE ME!! ship is 16x24 but we gonna check only 10x18 so that balls can nearly miss you
+}
+
+
+
+//explosion said megumin
+void addBoom(int x, int y) {
+    for (int i = 0; i < MAXBOOMS; i++) {
+        if (boomTime[i] == 0) {
+            boomX[i] = x;
+            boomY[i] = y;
+            boomtime[i] = 16;
+            return;
+        }
+    }
+}
+
+
+
+
+//a pirate shoots balls from this spot
+void addShot(int x, int y) {
+    for (int i = 0; i < MAXSHOTS; i ++) {
+        if (!shotOn[i]) {
+            shotX[i] = x;
+            shotY[i] = y;
+            return;
+        }
+    }
+}
+
+
+
+
+
+
+
+//hurtlings
+void hurtShip() {
+    if (safe > 0) return;
+    lives = lives - 1;
+    safe =100;
+    addBoom(shipX, shipY + 4);
+    if (lives == 0) state = GAMEOVER //ded
+}
+
+
+
+
+
+
+
+
+//this will send pirates and rocks at the top
+void addEnemies() {
+    int wait = 100 - shipTime / 100; //f between pirate
+    if (shipTime % wait == 0) {
+        for (int i = 0; i < MAXENEMIES; i++) {
+            if (!enemyOn[i]) {
+                enemyOn[i] = true;
+                enemyX[i] = random(0, 145);
+                enemyY[i] = -24;
+                enemyDir[i] = 1;
+                if (random(0, 2) == 0) enemyDir[i] = -1;
+                enemyReload[i] = random(30, 80);
+                break;
+            }
+        }
+    }
+
+
+
+
+    if (shipTime % 400 == 200) {
+    for (int i = 0; i < MAXROCKS; i++) {
+        if ( !rockOn[i]) {
+            rockOn[i] = true;
+            rockX[i] = random(0, 145);
+            rockY[i] = -16
+            break;
+            }
+        }
+    }
+}
+
+
+
+
+
+//moves the pirates and the rock
+void moveEnemies() {
+    for (int i = 0; i < MAXENEMIES; i++) {
+        if  (!enemyOn[i]) continue;   //if it's not there then skip it
+        if (shipTime % 2 == 0) {
+            enemyY[i] = enemyX[i] + enemyDir[i]; //ts for sideways
+        }
+        if (enemyX[i] <= 0) enemyDir[i] = 1;
+        if (enemyX[i] >= 144) enemyDir[i] = -1;
+        if (enemyY[i] > 128) enemyOn[i] = false;
+
+        enemyReload[i]--;    //HE'S GOT A GUN!!!!!!!!!
+        if (enemyReload[i] <= 0 && enemyY[i] > 0 && enemyY[i] < 80) {
+            addShot(enemyX[i] + 6, enemyY[i] + 24);
+            enemyReload[i] = random(70, 130);
+        }
+        if (hitsShip(enemyX[i] + 2, enemyY[i] + 2, 12, 20)) {
+            enemyOn[i] = false;
+            addBoom(enemyX[i], enemyY[i] + 4);
+            hurtShip();
+        }
+    }
+    for (int i = 0; i < MAXROCKS; i++) {
+        if (!rockOn[i]) continue;
+        rockY[i]++;
+        if (rockY[i] > 128) rockOn[i] = false;
+        if (hitsShip(rockX[i] + 2, rockY[i] + 2, 12, 12)) hurtShip();
+    }
+}
 //animate the sea cuz ts looks like blue lagoon
 void drawSea() {
     frame.fillScreen(0x1C9F);
@@ -36,14 +215,22 @@ void drawSea() {
     }
 }
 
+
+
+
+
+
+
+
+
 //moves your ship and shoots ballsssss
 
 void moveShip() {
     if (digitalRead(25) == LOW && shipX > 0) shipX = shipX - 2; // L
     if (digitalRead(26) == LOW && shipX < 144) shipX = shipX + 2; // R
     if (digitalRead(32) == LOW && shipY > 16) shipY = shipY - 2; // up
-    if (digitalRead(33) == LOW && shipY < 104) shipY = shipY +2; down
-
+    if (digitalRead(33) == LOW && shipY < 104) shipY = shipY +2; //down
+    if (safe > 0) safe--; //time for the safe time
     if (reload > 0) reload --;
     if (digitalRead(27) == LOW && reload == 0) { // a to shoot
         for (int i = 0; i < MAXBALLS; i++) {
@@ -58,35 +245,63 @@ void moveShip() {
     }
 }
 
+
+
+
+
+
 //moves every balls
 void moveBalls() {
     for (int i = 0; i < MAXBALLS; i++) {
-        if ( !ballOn[i]) - 4;  //fly up
-        if (ballY[i] < 0) ballOn[i] = false //off the top
+        if (!ballOn[i]) continue; //if not flying then skip
+        ballY[i] = ballY[i] - 4;
+        if (ballY[i] < 0) ballOn[i] = false; //off the top
     }
 }
+
+
+
+
 
 //draw everything back-front
 void drawShipLevel() {
     drawSea();
+    for (int i = 0; i < MAXROCKS; i++) { //for rocks
+        if (rockOn[i]) drawSprite(rockPic, rockColors, 16, 16, rockX[1], rockY[i]);
+    }
+    for (int i = 0; i < MAXENEMIES; i++) { //ships pirats
+        if (enemyOn[i]) drawSprite(enemyPic, enemyColours, 16, 24, enemyX[i], enemyY[i]);
+    }
+    for (int i = 0; i < MAXSHOTS; i++) { //balls
+        if (shotOn[i]) drawSprite(ballPic, enemyBallColors, 4, 4, shotX[i], shotY[i]);
+    }
     for (int i = 0; i < MAXBALLS; i++) {
         if (ballOn[i]) drawSprite(ballPic, ballColors, 4, 4, ballX[i], ballY[i]);
     }
     drawSprite(shipPic, shipColors, 16, 24, shipX, shipY);
-}
+    for (int i = 0; i < lives; i++) {
+        drawSprite(heartPic, heartColors, 8, 8, 5 + i * 12, 5);
+ }
+
 frame.fillRect(50, 7, 100, 4, ST77XX_BLACK); //bar empy
 frame.fillRect(50, 7, shipTime / (SHIPTIME / 100), 4, ST77XX_YELLOW); //how far ya are
 if (bright < 16) { //fading in
     dimFrame(bright);
     bright++;
   }
-  tft.drawRGBbitmap(0, 0, frame.getBuffer(), 160, 128); //reveal ts
+  tft.drawRGBBitmap(0, 0, frame.getBuffer(), 160, 128); //reveal ts
+}
+
+
+
 
 
 //one frame of the shit level
 void playShip() {
     moveShip();
-    moveBalls;
+    addEnemies(); //send in new onees
+    moveEnemies(); //move em all
+    moveBalls();
     drawShipLevel();
     shipTime++;
     if (shipTime >= SHIPTIME) { //end
