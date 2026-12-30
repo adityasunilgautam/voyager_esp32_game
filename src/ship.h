@@ -57,7 +57,16 @@ int bossX = 64; //top middle cuz ion want him to move sideways
 int bossY = -45; //gonna start above from the screen
 int bossHealth = BOSSHEALTH;
 int bossClock = 0; //ts gonna count frams for shooting and cd
+int rockDir[MAXROCKS]; //sideways speed of rocks and 0 is straight down
 
+
+//aimed balls which  fly at an angle
+const int MAXAIMED = 8;
+float aimX[MAXAIMED];
+float aimY[MAXAIMED];
+float aimVX[MAXAIMED]; //sideways speed
+float aimVY[MAXAIMED]; //down speed
+bool aimOn[MAXAIMED];
 
 //empties the sea and puts you back in the bottom
 void clearSea() {
@@ -70,6 +79,8 @@ void clearSea() {
     for (int i = 0; i < MAXSHOTS; i++) shotOn[i] = false; //no balls
     for (int i = 0; i < MAXROCKS; i++) rockOn[i] = false; //no rocks
     for (int i = 0; i < MAXBOOMS; i++) boomTime[i] = 0;
+    for (int i = 0; i < MAXAIMED; i++) aimOn[i] = false;
+    for (int i = 0; i < MAXROCKS; i++) rockDir[i] = 0; //straight rocks
 }
 
 
@@ -213,6 +224,7 @@ void moveEnemies() {
     for (int i = 0; i < MAXROCKS; i++) {
         if (!rockOn[i]) continue;
         rockY[i]++;
+        rockX[i] = rockX[i] + rockDir[i]; //for side too in boss fight
         if (rockY[i] > 128) rockOn[i] = false;
         if (hitsShip(rockX[i] + 2, rockY[i] + 2, 12, 12)) hurtShip();
     }
@@ -274,6 +286,7 @@ void moveBalls() {
                 ballOn[i] = false; //balls gone
                 enemyOn[e] = false; //pirate ded
                 score = score + 1000;
+                if (bossOn && lives < 4 && random(0, 2) == 0) lives++;
                 addBoom(enemyX[e], enemyY[e] + 4);
             }
         }
@@ -315,6 +328,9 @@ void drawShipLevel() {
         if (enemyOn[i]) drawSprite(enemyPic, enemyColours, 16, 24, enemyX[i], enemyY[i]);
     }
     if (bossOn) drawSprite(bossPic, bossColors, 32, 45, bossX, bossY); //boss
+    for (int i = 0; i < MAXAIMED; i++) { //his balls
+        if (aimOn[i]) drawSprite(ballPic, enemyBallColors, 4, 4, aimX[i], aimY[i]);    
+    }
     for (int i = 0; i < MAXSHOTS; i++) { //balls
         if (shotOn[i]) drawSprite(ballPic, enemyBallColors, 4, 4, shotX[i], shotY[i]);
     }
@@ -365,13 +381,83 @@ void startBoss() {
 }
 
 
-//ONE FRAME boss
-void moveBoss() {
-    if (bossY < 18) {
-        bossY ++;
+//gonna shoot one ball at where you are so that it wont follow you like a heat seeking missle
+void aimShot() {
+    for (int i = 0; i < MAXAIMED; i++) {
+        if (!aimOn[i]) {
+            aimOn[i] = true;
+            aimX[i] = bossX + 14; //middle canon
+            aimY[i] = bossY + 45;
+            float dx = shipX + 6 - aimX[i]; //how far sideways to you
+            float dy = shipY + 10 - aimY[i]; //how far down to u
+            float dist = sqrt(dx * dx + dy * dy); //straight line distance
+            if (dist < 1) dist = 1; //never div by 0
+            aimVX[i] = dx / dist * 2; //speed 2 in my direction
+            aimVY[i] = dy / dist * 2;
+            return;
+         }
     }
-    if (hitsShip(bossX + 4, bossY, 24, 36)) hurtShip(); //no touching
 }
+
+//pirates and rocks coming up as side dishes
+void addSideEnemies() {
+    int side = - 16; //L
+    int dir = 1;
+    if (random(0,2) == 0) { //or from R
+        side = 160;
+        dir = -1;
+    }
+    if (bossClock % 150 == 100) { //a pi-rat every 3 secs
+        for (int i = 0; i < MAXENEMIES; i++) {
+            if (!enemyOn[i]) {
+                enemyOn[i] = true;
+                enemyX[i] = side;
+                enemyY[i] = random(40, 65);
+                enemyDir[i] = dir;
+                enemyReload[i] = random(60, 100);
+                break;
+            }
+        }    
+    }
+    if (bossClock == 200) { //one rock each round
+     for (int i = 0; i < MAXROCKS; i++) {
+        if (!rockOn[i]) {
+            rockOn[i] = true;
+            rockX[i] = side;
+            rockY[i] = random(30, 60);
+            rockDir[i] = dir;
+            break;
+        }
+     }   
+    }
+}
+    void moveBoss() {
+    if (bossY < 18) { //still sailing in
+        bossY++;
+        return;
+    }
+    if (bossClock < 350 && bossClock % 50 == 0) aimShot(); //7 secs 1 shot each
+    addSideEnemies();
+    bossClock++;
+    if (bossClock >= 450) bossClock = 0; //2secs cd
+
+    for (int i = 0; i < MAXAIMED; i++) { //move his balls
+        if (!aimOn[i]) continue;
+        aimX[i] = aimX[i] + aimVX[i];
+        aimY[i] = aimY[i] + aimVY[i];
+        if (aimX[i] < -4 || aimX[i] > 160 || aimY[i] < -4 || aimY[i] > 128) aimOn[i] = false; //doc off screen 
+        if (aimOn[i] && hitsShip(aimX[i], aimY[i], 4, 4)) {
+            aimOn[i] = false;
+            hurtShip();
+        }
+    }
+    if (hitsShip(bossX + 4, bossY, 24, 36)) hurtShip(); //don't touch im
+}
+
+
+
+   
+
 
 //big balls is fucking ded ;-;
 void winBoss() {
@@ -379,6 +465,7 @@ void winBoss() {
     for (int i = 0; i < MAXENEMIES; i++) enemyOn[i] = false; //everything vaporized
     for (int i = 0; i < MAXROCKS; i++) rockOn[i] = false;
     for (int i = 0; i < MAXSHOTS; i++) shotOn[i] = false;
+    for (int i = 0; i < MAXAIMED; i++) aimOn[i] = false;
     for (int i = 0; i < 75; i++) { //they're gonna have to glue you back together! IN HELL!
         if (i % 4 == 0) addBoom(bossX + random(-4, 20), bossY + random(0, 32));
         drawShipLevel();
