@@ -56,7 +56,7 @@ void setup() {
     tft.initR(INITR_BLACKTAB); //starts the screen
     tft.setRotation(3); //this will flip it the other way around
     spawnPirates();
-    startShip(); state = SHIP; //DELETE THIS SOON AFTER TESTING REMEMBER!!!!!!!!
+    level = map2; COLS = 200; spawnPirates(); state = PLAYING; //TEST, DELETE TS LATER
 }
 
 
@@ -73,6 +73,13 @@ void loop() {
             bright = 0; //dark levle
             score = 0;
             savedScore = 0;
+            level = map1; //back to first level
+            COLS = 100;
+            lives = 3;
+            boxX = 20;
+            boxY = 20;
+            vy = 0;
+            spawnPirates();
             state = PLAYING;
         }
         return; //this gonna skip the game if we in menute
@@ -85,6 +92,7 @@ void loop() {
         if (onShip) {
             bool wasBoss = bossOn; //ts gonna check if we fight boss
             startShip(); //ded on land so restart sea
+            if (wasBoss) startBoss(); //im gonna cheat with ts cuz aint no damn way im gonna fight the boss on this hsitty controller (TS WILL SEND YOU BACK TO THE BOSS IF YOU DIE)
             state = SHIP;
         } else {
             spawnPirates(); //ded on land
@@ -95,19 +103,22 @@ void loop() {
    }
    if (state == WIN) {
     fadeOut();
-    showStory("THE PIRATES ARE ON", "ANOTHER ISLAND!");
-    showStory("GET ON YOUR BOAT!!!!", "");
+    bright = 0; //whatever comes next fade in
     lives = 3;
-    boxX = 20;
-    boxY = 20;
-    vy = 0;
-    spawnPirates();
-    startShip();
-    savedScore = score;
-    bright = 0;
-    state = SHIP;
-    return;
-   }
+    if (level == map1) { //island finish go fish
+        showStory("THE PIRATES ARE ON", "ANOTHER ISLAND!");
+        showStory("GET ON YOUR BOAT!!!", "");
+        savedScore = score;
+        startShip();
+        state = SHIP;
+    } else { //finish the hideout, you win game!
+        showStory("YOU GOT YOUR", "LOOT BACK!");
+        showStory("YOUR SCORE", String(score).c_str());
+        showStory("THANK YOU!!!", "");
+        state = MENU;
+        }
+        return;
+        }
    if (state == SHIP) {
     playShip();
     return;
@@ -158,7 +169,7 @@ void loop() {
    }
    int midCol = (boxX + 5) / TILE;
    int midRow = (boxY + 7) / TILE;
-   if (midRow < ROWS && map1[midRow][midCol] == 'F') state = WIN;  //yay touched the flag
+   if (midRow < ROWS && level[midRow][midCol] == 'F') state = WIN;  //yay touched the flag
    for (int i = 0; i < pirateCount; i++) {//for ever pirate
     if (!pirateAlive[i]) continue; //if he is ded then forget him
 
@@ -221,14 +232,14 @@ void drawPlayer() {
 void drawWorld() {
     for (int row = 0; row < ROWS; row++){ // this tells to go down them rowss
         for (int  col = 0; col < COLS; col++){ // across every colosmss
-            char c = map1[row][col]; //this will get a leetter at one extact spot 
+            char c = level[row][col]; //this will get a leetter at one extact spot 
             int x = col * TILE - camX; // slide the tile by camera
             int y = row * TILE;
 
             if (x < -16 || x > 160) continue; //screw the stuff off the screen
 
             if (c == '#') { //jround
-                if (row > 0 && map1[row - 1][col] == '#') {
+                if (row > 0 && level[row - 1][col] == '#') {
                     drawSprite(dirtPic, dirtColors, 16, 16, x, y);   //poop dirt goes here
                 } else {
                     drawSprite(groundPic, groundColors, 16, 16, x, y);  //nothing above it so normal grass
@@ -247,7 +258,7 @@ bool solidAt(float px, float py){
     int row = py / TILE;
     if (py < 0 || row >= ROWS) return false; //checks if the player is abov or below the map. this tells us if they are in air
     if (px < 0 || col >= COLS) return true; // checks if the player is left or right of the map for the wall
-    char c = map1[row][col];
+    char c = level[row][col];
     return c == '#';
 }
 
@@ -260,7 +271,7 @@ bool platformAt(float px, float py) {
     int col = px / TILE;
     int row = py /TILE;
     if (px < 0 || py < 0 || col >= COLS || row >= ROWS) return false;
-    return map1[row][col] == '=';
+    return level[row][col] == '=';
 }
 
 //YAARRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
@@ -291,7 +302,7 @@ void spawnPirates() {
     pirateCount = 0;
     for (int row = 0; row < ROWS; row++) {
         for (int col = 0; col < COLS; col++) {
-            if (map1[row][col] == 'P' && pirateCount < MAXPIRATES) {
+            if (level[row][col] == 'P' && pirateCount < MAXPIRATES) {
                 pirateX[pirateCount] = col * TILE + 3;
                 pirateY[pirateCount] = row * TILE + 2; //feetonground
                 pirateHome[pirateCount] = pirateX[pirateCount];

@@ -1,5 +1,6 @@
 #pragma once
 #include "shipart.h"
+void spawnPirates(); //vpyage.ino
 const int SHIPTIME = 500; //WRITE THIS DOWN SOMEWHERE! THIS IS FOR HOW LONG THE LEVEL IS! 50 FRAMES IS ONE SECOND SO 5000 IS 100 SECONDS. INCREASE THIS AMOUNT FOR LONGER LEVEL (in the future levels)
 int shipTime = 0; //distance i sailed
 int shipX = 72;
@@ -474,8 +475,16 @@ void winBoss() {
     onShip = false;
     bossOn = false;
     lives = 3;
-    state = MENU; //update hideout later
-}
+    level = map2; //hideoutofpirats
+    COLS = 200;
+    boxX = 20;
+    boxY = 20;
+    vy = 0;
+    spawnPirates();
+    savedScore = score; //die and keep yer points
+    bright = 0;
+    state = PLAYING;
+};
 
 
 
