@@ -401,34 +401,31 @@ void aimShot() {
 
 //pirates and rocks coming up as side dishes
 void addSideEnemies() {
-    int side = - 16; //L
-    int dir = 1;
-    if (random(0,2) == 0) { //or from R
-        side = 160;
-        dir = -1;
-    }
-    if (bossClock % 150 == 100) { //a pi-rat every 3 secs
+    int side = random(8, 44); //somewhere L
+    if (random(0, 2) == 0) side = random(100, 136); //somehwere r
+
+    if (bossClock % 150 == 100) { //a pi rate every 3 secs
         for (int i = 0; i < MAXENEMIES; i++) {
             if (!enemyOn[i]) {
                 enemyOn[i] = true;
                 enemyX[i] = side;
-                enemyY[i] = random(40, 65);
-                enemyDir[i] = dir;
+                enemyY[i] = - 24; //js abv the scr
+                enemyDir[i] = 0; //0 is no sidwwts no straight down
                 enemyReload[i] = random(60, 100);
                 break;
             }
         }    
     }
     if (bossClock == 200) { //one rock each round
-     for (int i = 0; i < MAXROCKS; i++) {
-        if (!rockOn[i]) {
-            rockOn[i] = true;
-            rockX[i] = side;
-            rockY[i] = random(30, 60);
-            rockDir[i] = dir;
-            break;
-        }
-     }   
+        for (int i = 0; i < MAXROCKS; i++) {
+            if(!rockOn[i]) {
+                rockOn[i] = true;
+                rockX[i] = side;
+                rockY[i] = -16; //js above the screen
+                rockDir[i] = 0; //straight down
+                break;
+            }
+        }    
     }
 }
     void moveBoss() {
