@@ -32,6 +32,16 @@ const int GAMEOVER = 2; //ded
 const int WIN = 3;
 const int SHIP = 4; //for the shit battle
 int lives = 3; //lives
+int score = 0; //points that are useful for NOTHING!!!!!!!
+int savedScore = 0; //points when this level start
+
+//write em points at ts point in screen
+void drawScore(int x, int y) {
+    frame.setTextColor(ST77XX_BLACK);
+    frame.setTextSize(1);
+    frame.setCursor(x,y);
+    frame.print(score);
+}
 int state = MENU;  //screen we on
 bool facingLeft = false; //to check which way the player lookssss
 #include "ship.h"
@@ -61,6 +71,8 @@ void loop() {
             showStory("PIRATES HAVE STOLEN", "YOUR LOOT!");
             showStory("GET TO THEIR LAND!", "");
             bright = 0; //dark levle
+            score = 0;
+            savedScore = 0;
             state = PLAYING;
         }
         return; //this gonna skip the game if we in menute
@@ -69,7 +81,9 @@ void loop() {
     drawGameOver();
     if (digitalRead(21) == LOW) { //as soon as the player press start
         lives = 3;
+        score = savedScore; //ts gonna lose this levels point only
         if (onShip) {
+            bool wasBoss = bossOn; //ts gonna check if we fight boss
             startShip(); //ded on land so restart sea
             state = SHIP;
         } else {
@@ -89,6 +103,7 @@ void loop() {
     vy = 0;
     spawnPirates();
     startShip();
+    savedScore = score;
     bright = 0;
     state = SHIP;
     return;
@@ -165,6 +180,7 @@ void loop() {
     if (abs(boxX - pirateX[i]) < 10 && abs(boxY - pirateY[i]) < 14) {
         if (vy > 0 && oldFeet <= pirateY[i] + 6) {
             pirateAlive[i] = false; //ded
+            score = score + 1000;
             vy = -4; //bouce
         } else {
             loseLife(); 
@@ -181,6 +197,7 @@ void loop() {
    for (int i = 0; i < lives; i++) {  //ones per life
     drawSprite(heartPic, heartColors, 8, 8, 5 + i * 12, 5);
    }
+   drawScore(50,5); //next to hearts the score
     if (bright < 16) { //ts still fading in?
         dimFrame(bright);
         bright++; //a bit brighter for the next frame

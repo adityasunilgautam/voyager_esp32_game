@@ -1,6 +1,6 @@
 #pragma once
 #include "shipart.h"
-const int SHIPTIME = 5000; //WRITE THIS DOWN SOMEWHERE! THIS IS FOR HOW LONG THE LEVEL IS! 50 FRAMES IS ONE SECOND SO 5000 IS 100 SECONDS. INCREASE THIS AMOUNT FOR LONGER LEVEL (in the future levels)
+const int SHIPTIME = 500; //WRITE THIS DOWN SOMEWHERE! THIS IS FOR HOW LONG THE LEVEL IS! 50 FRAMES IS ONE SECOND SO 5000 IS 100 SECONDS. INCREASE THIS AMOUNT FOR LONGER LEVEL (in the future levels)
 int shipTime = 0; //distance i sailed
 int shipX = 72;
 int shipY = 100; //ship place wher, same for shipX
@@ -49,6 +49,16 @@ int boomTime[MAXBOOMS]; //FRAMES LEFT STARTS AT 16 AND 0 IS DONE
 
 
 
+
+//BOSSSSSSSSSSSSSSSSSSS
+const int BOSSHEALTH = 60; //hp
+bool bossOn = false; //if ts is true then bossfight
+int bossX = 64; //top middle cuz ion want him to move sideways
+int bossY = -45; //gonna start above from the screen
+int bossHealth = BOSSHEALTH;
+int bossClock = 0; //ts gonna count frams for shooting and cd
+
+
 //empties the sea and puts you back in the bottom
 void clearSea() {
     shipX = 72;
@@ -72,6 +82,7 @@ void clearSea() {
 void startShip() {
     shipTime = 0;
     onShip = true;
+    bossOn = false; //no boss for now
     clearSea();
 }
 
@@ -262,6 +273,7 @@ void moveBalls() {
             if (ballOn[i] && enemyOn[e] && touching(ballX[i], ballY[i], 4, 4, enemyX[e], enemyY[e], 16, 24)) {
                 ballOn[i] = false; //balls gone
                 enemyOn[e] = false; //pirate ded
+                score = score + 1000;
                 addBoom(enemyX[e], enemyY[e] + 4);
             }
         }
@@ -269,6 +281,13 @@ void moveBalls() {
             if (ballOn[i] && rockOn[r] && touching(ballX[i], ballY[i], 4, 4, rockX[r], rockY[r], 16, 16)) {
                 ballOn[i] = false;
             }
+        }
+    }
+    for (int i = 0; i < MAXBALLS; i++) { //ts gonna check if you hit the bass
+        if (bossOn && ballOn[i] && touching(ballX[i], ballY[i], 4, 4, bossX + 3, bossY, 26, 36)){
+            ballOn[i] = false;
+            bossHealth--;
+            addBoom(ballX[i] - 6, ballY[i] - 6);
         }
     }
         for (int i = 0; i < MAXSHOTS; i++) { //use the pirates balls
@@ -295,6 +314,7 @@ void drawShipLevel() {
     for (int i = 0; i < MAXENEMIES; i++) { //ships pirats
         if (enemyOn[i]) drawSprite(enemyPic, enemyColours, 16, 24, enemyX[i], enemyY[i]);
     }
+    if (bossOn) drawSprite(bossPic, bossColors, 32, 45, bossX, bossY); //boss
     for (int i = 0; i < MAXSHOTS; i++) { //balls
         if (shotOn[i]) drawSprite(ballPic, enemyBallColors, 4, 4, shotX[i], shotY[i]);
     }
@@ -318,7 +338,12 @@ void drawShipLevel() {
  }
 
 frame.fillRect(50, 7, 100, 4, ST77XX_BLACK); //bar empy
-frame.fillRect(50, 7, shipTime / (SHIPTIME / 100), 4, ST77XX_YELLOW); //how far ya are
+if (bossOn) {
+    frame.fillRect(50, 7, bossHealth * 100 / BOSSHEALTH, 4, ST77XX_RED); //boss hp
+} else {
+    frame.fillRect(50, 7, shipTime / (SHIPTIME / 100), 4, ST77XX_YELLOW); //distance how faar ya at
+}
+drawScore(50, 14);
 if (bright < 16) { //fading in
     dimFrame(bright);
     bright++;
@@ -330,21 +355,59 @@ if (bright < 16) { //fading in
 
 
 
-//one frame of the shit level
+//big balls arrives
+void startBoss() {
+    bossOn = true;
+    bossY = -45;
+    bossHealth = BOSSHEALTH;
+    bossClock = 0;
+    savedScore = score; //save em points
+}
+
+
+//ONE FRAME boss
+void moveBoss() {
+    if (bossY < 18) {
+        bossY ++;
+    }
+    if (hitsShip(bossX + 4, bossY, 24, 36)) hurtShip(); //no touching
+}
+
+//big balls is fucking ded ;-;
+void winBoss() {
+    score = score + 5000;
+    for (int i = 0; i < MAXENEMIES; i++) enemyOn[i] = false; //everything vaporized
+    for (int i = 0; i < MAXROCKS; i++) rockOn[i] = false;
+    for (int i = 0; i < MAXSHOTS; i++) shotOn[i] = false;
+    for (int i = 0; i < 75; i++) { //they're gonna have to glue you back together! IN HELL!
+        if (i % 4 == 0) addBoom(bossX + random(-4, 20), bossY + random(0, 32));
+        drawShipLevel();
+        delay(20);
+    }
+    fadeOut();
+    showStory("THE DEFENSE SHIP IS DOWN,","ON TO THEIR HIDEOUT!");
+    showStory("YOUR SCORE", String(score).c_str());
+    onShip = false;
+    bossOn = false;
+    lives = 3;
+    state = MENU; //update hideout later
+}
+
+
+
+//ONE FRAME of the ship level
 void playShip() {
     moveShip();
-    addEnemies(); //send in new onees
-    moveEnemies(); //move em all
+    if (bossOn) {
+        moveBoss();
+    } else {
+        addEnemies();
+    }
+    moveEnemies();
     moveBalls();
     drawShipLevel();
     shipTime++;
-    if (shipTime >= SHIPTIME) { //end
-        fadeOut();
-        showStory("Land Ahoy!", "");
-        onShip = false;
-        lives = 3;
-        state = MENU; //level 3 soon
-    }
+    if (!bossOn && shipTime >= SHIPTIME) startBoss(); //filled bar
+    if (bossOn && bossHealth <= 0) winBoss(); //ded
 }
-
 

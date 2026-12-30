@@ -132,3 +132,55 @@ const char* boom2Pic[16] = {
 //pirates gonna use yer balls but it'll be black
 
 uint16_t enemyBallColors[] = {0x0000, 0x39E7};
+
+
+
+//ugly looking boss ship
+uint16_t bossColors[] = {0x6800, 0x5800, 0xB000, 0xFFFF, 0x4800, 0x9000, 0x0000, 0x4208};
+const char* bossPic[45] = {
+    ".....aaaaaaaaaaaaaaaaaaaaaa.....",
+    "....abbbccaaaaccccaaaaccbbba....",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "d..abbbbccaaaaccccaaaaccbbbba..d",
+    "ed.affffggffffggggffffggffffa.de",
+    "eedaffffggffffggggffffggffffadee",
+    "eeeddddddddddddddddddddddddddeee",
+    "eeeeeeeeeeeeeebbbbeeeeedeeeeeeee",
+    ".eeeeeeeeeeeeebbbbeeeddeeeeeeee.",
+    "..eeeeeeeeeeeebbbbeedeeeeeeeee..",
+    "...eeeeeeeeeeebbbbddeeeeeeeee...",
+    "...aeeeeeeeeeeeeedeeeeeeeeeea...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbbba...",
+    "...abbbbccaaaaccccaaaaccbbffa...",
+    "...ahibbccaaaaccccaaaaccbfiha...",
+    "...ahibbccaaaaccccaaaaccbfiha...",
+    "....hibbccaaaaccccaaaaccbfih....",
+    "....hibbccaaaaccccaaaaccbfih....",
+    "....hiabccaaaaccccaaaacgfaih....",
+    "....hi.achiaaaccccaaaihga.ih....",
+    "....hi..ahiaaaccccaaaiha..ih....",
+    "....hi...hiaaacihcaafih...ih....",
+    "....hi...hiaaacihcaffih...ih....",
+    ".........hiaaacihcffaih.........",
+    ".........hi.aacihgfa.ih.........",
+    ".........hi..acihga..ih.........",
+    ".........hi...aiha...ih.........",
+    "...............ih...............",
+    "...............ih...............",
+    "...............ih...............",
+    "...............ih...............",
+    "...............ih...............",
+};
