@@ -45,6 +45,7 @@ void drawScore(int x, int y) {
 int state = MENU;  //screen we on
 bool facingLeft = false; //to check which way the player lookssss
 #include "ship.h"
+#include "captain.h"
 //setup() is used once to setup the esp32
 void setup() {
     pinMode(26,INPUT_PULLUP); //here the 26 pin on the esp32 is the right butoon
@@ -56,7 +57,6 @@ void setup() {
     tft.initR(INITR_BLACKTAB); //starts the screen
     tft.setRotation(3); //this will flip it the other way around
     spawnPirates();
-    level = map2; COLS = 200; spawnPirates(); state = PLAYING; //TEST, DELETE TS LATER
 }
 
 
@@ -79,7 +79,7 @@ void loop() {
             boxX = 20;
             boxY = 20;
             vy = 0;
-            spawnPirates();
+            spawnPirates(); //ded on land
             state = PLAYING;
         }
         return; //this gonna skip the game if we in menute
@@ -96,6 +96,7 @@ void loop() {
             state = SHIP;
         } else {
             spawnPirates(); //ded on land
+            if (capOn) startCaptain(); //ded at cap
             state = PLAYING;
         }
     }
@@ -111,6 +112,11 @@ void loop() {
         savedScore = score;
         startShip();
         state = SHIP;
+    } else if (level == map2) { //hideout
+        showStory("YOU FOUND", "THE CAPTAIN!");
+        savedScore = score;
+        startCaptain();
+        state = PLAYING;
     } else { //finish the hideout, you win game!
         showStory("YOU GOT YOUR", "LOOT BACK!");
         showStory("YOUR SCORE", String(score).c_str());
@@ -186,7 +192,7 @@ void loop() {
     } else {
         pirateX[i] = pirateX[i] + pirateDir[i]; //one step
     }
-
+    
     //touching the player????????????????????????
     if (abs(boxX - pirateX[i]) < 10 && abs(boxY - pirateY[i]) < 14) {
         if (vy > 0 && oldFeet <= pirateY[i] + 6) {
@@ -198,12 +204,14 @@ void loop() {
         }
     }
 }
+    if (capOn) moveCaptain(oldFeet); //mista balls strikes 
    camX = boxX - 75;     //keeps him in the miiddle of the camera
    if (camX < 0) camX = 0;   //stops at the left edge of the level
    if (camX > COLS * TILE -160) camX = COLS * TILE - 160;    //stop rightttt at the edge
    drawBackground(camX);
    drawWorld(); //ground and the platforms
    drawPirate(); //does what the name suggests
+   if (capOn) drawCaptain();
    drawPlayer(); //the player
    for (int i = 0; i < lives; i++) {  //ones per life
     drawSprite(heartPic, heartColors, 8, 8, 5 + i * 12, 5);

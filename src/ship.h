@@ -1,7 +1,7 @@
 #pragma once
 #include "shipart.h"
 void spawnPirates(); //vpyage.ino
-const int SHIPTIME = 500; //WRITE THIS DOWN SOMEWHERE! THIS IS FOR HOW LONG THE LEVEL IS! 50 FRAMES IS ONE SECOND SO 5000 IS 100 SECONDS. INCREASE THIS AMOUNT FOR LONGER LEVEL (in the future levels)
+const int SHIPTIME = 5000; //WRITE THIS DOWN SOMEWHERE! THIS IS FOR HOW LONG THE LEVEL IS! 50 FRAMES IS ONE SECOND SO 5000 IS 100 SECONDS. INCREASE THIS AMOUNT FOR LONGER LEVEL (in the future levels)
 int shipTime = 0; //distance i sailed
 int shipX = 72;
 int shipY = 100; //ship place wher, same for shipX
